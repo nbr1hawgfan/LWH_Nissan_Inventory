@@ -23,6 +23,10 @@
   const units = () => (S.config && S.config.terms && S.config.terms.units) || "pallets";
   const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
   const isLwh = () => S.role === "lwh" || S.role === "admin";
+  function applyLabels() {
+    if (!S.dash) return;
+    document.querySelectorAll("[data-label]").forEach((el) => { el.textContent = labelOf(el.dataset.label, el.textContent) + "s"; });
+  }
   function applyTerms() {
     document.querySelectorAll("[data-term]").forEach((el) => {
       const t = el.dataset.term;
@@ -128,6 +132,7 @@
     $("roleTag").textContent = S.role === "admin" ? "ADMIN" : "LWH";
     $("countsTab").hidden = !S.features.cycle_counts;
     $("tagsTab").hidden = !S.features.tags;
+    $("historyTab").hidden = !S.features.unit_history;
     $("usersTab").hidden = S.role !== "admin";
     applyTerms();
     busy(true, "Loading inventory");
@@ -135,7 +140,7 @@
       await loadDashboard();
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "counts", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "counts", "history", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -200,6 +205,7 @@
     const areas = (d.areas || []).filter((r) => !locCodes.has(r.label) && r.label !== "Not recorded");
     barCard("dashAreas", areas.length ? (d.areas || []).map((r) => ({ ...r, find: q("area", r.label) })) : [], "cardAreas");
     $("cardAging").hidden = !!S.features.hide_aging;
+    applyLabels();
     $("tBays").textContent = num(d.total_bays);
     if (d.as_of) $("asOf").textContent = "Inventory updated " + fmtStamp(d.as_of);
     if (d.has_customer_ids === false) {   // no customer tags yet: don't advertise searching by them
@@ -349,6 +355,7 @@
     }).join("")}</dl>`;
     const btns = [{ label: "Close" }];
     if (S.features.tags && window.Tags) btns.unshift({ label: "Print 4x6 tag", cls: "primary", onClick: () => { closeModal(); window.Tags.print([row], "1 " + unit()); } });
+    if (S.features.unit_history && window.UnitHistory) btns.unshift({ label: "History", onClick: () => { closeModal(); window.UnitHistory.forUnit(row); } });
     openModal(`${labelOf("lwh_id", "LWH ID")} ${row.lwh_id}`, body, btns);
   }
 
@@ -583,15 +590,17 @@
   function showTab(name) {
     if (name === "counts" && !S.features.cycle_counts) name = "dashboard";
     if (name === "tags" && !S.features.tags) name = "dashboard";
+    if (name === "history" && !S.features.unit_history) name = "dashboard";
     if (name === "users" && S.role !== "admin") name = "dashboard";
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "counts", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "counts", "history", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);
     if (name === "counts" && window.Counts) window.Counts.show();
     if (name === "tags" && window.Tags) window.Tags.show();
+    if (name === "history" && window.UnitHistory) window.UnitHistory.show();
     if (name === "users" && window.Users) window.Users.show();
     window.scrollTo(0, 0);
   }
@@ -599,6 +608,12 @@
   document.title = C.title;
   $("loginTitle").textContent = C.title; $("appTitle").textContent = C.title;
   $("mastAcct").textContent = C.account || ""; $("mastAcct").hidden = !C.account;
+  // per-app search hints (config.js): placeholder, dashboard tip line, field-filter list
+  if (C.hints) {
+    if (C.hints.find) $("dq").placeholder = C.hints.find;
+    if (C.hints.tips) $("dashTips").innerHTML = C.hints.tips;
+    if (C.hints.filters) $("filterTips").innerHTML = C.hints.filters;
+  }
   $("loginAcct").textContent = C.account || "LWH";
   $("loginBtn").onclick = signIn;
   $("pin").addEventListener("keydown", (e) => { if (e.key === "Enter") signIn(); });

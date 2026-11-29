@@ -22,6 +22,7 @@
     suggest      { text }
     transactions { from, to, direction, log }
     tag_log      { count, what }
+    history      { query }  -> a unit's whole life (in + Bill-To Ref + shipper, out + Bill-To Ref + consignee)
     cc_*         same as v2 (admin acts as LWH)
     users        admin: list users + recent activity
     user_add     admin: { name, pin, role }
@@ -34,6 +35,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = [
   "https://nbr1hawgfan.github.io",
   "https://nissan.logisticswarehouse.net",
+  "https://cfmoto.logisticswarehouse.net",
   "http://localhost:8080",
   "http://127.0.0.1:5500",
 ];
@@ -340,6 +342,14 @@ async function handle(action: string, body: any, s: Session) {
         p_direction: d === "INBOUND" ? "Inbound" : d === "OUTBOUND" ? "Outbound" : "ALL",
       });
       if (body.log) await log(C, U, `Exported transactions ${data.from} to ${data.to}`);
+      return data;
+    }
+
+    case "history": {
+      const q = text(body.query, 8000);
+      if (q.length < 3) throw new UserError("Enter a Serial Number, Control #, Bill-To Ref or INV receipt.");
+      const data = await rpc("cust3_unit_history", { p_customer: C, p_query: q });
+      if (body.log) await log(C, U, `Looked up history for "${q.slice(0, 80)}"`);
       return data;
     }
 

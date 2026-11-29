@@ -38,11 +38,12 @@ returns text language sql immutable as $$
 $$;
 
 /* ---------- inventory rows for one customer ---------- */
+drop function if exists public.cust3_inventory(text);
 create or replace function public.cust3_inventory(p_customer text)
 returns table(location_code text, location text, location_sort integer, bay text, bay_area text,
               item_number text, item_description text, category text, chassis text,
               lwh_id bigint, customer_id text, inv_receipt bigint, bill_to_ref text,
-              lot_number text, lot_additional text, vendor text,
+              lot_number text, lot_additional text, vendor text, origin text,
               unique2 text, unique3 text, unique5 text, unique6 text, unique7 text, unique8 text,
               qty numeric, date_received date, age_days integer, synced_at timestamptz)
 language sql stable set search_path = public as $$
@@ -58,7 +59,7 @@ language sql stable set search_path = public as $$
     select distinct on (ld.pro_number) ld.pro_number, ld.bill_to_reference
       from public.load_details ld
      where coalesce(ld.bill_to_reference, '') <> ''
-       and ld.pro_number in (select inventory_receipt::text from inv)
+       and ld.pro_number in (select inventory_receipt::text from inv where coalesce(trim(bill_to_ref), '') = '')
      order by ld.pro_number
   ),
   cat as (   -- category worked out once per item/vendor pair, not per unit
@@ -76,8 +77,9 @@ language sql stable set search_path = public as $$
          coalesce(cat.category, ''),
          coalesce(chm.chassis, ''),
          i.pallet_id, coalesce(trim(i.customer_id), ''), i.inventory_receipt,
-         coalesce(btr.bill_to_reference, ''),
+         coalesce(nullif(trim(i.bill_to_ref), ''), btr.bill_to_reference, ''),
          coalesce(trim(i.lot_number), ''), coalesce(trim(i.lot_additional), ''), coalesce(trim(i.vendor), ''),
+         coalesce(case when (select v3->>'origin' from cu) = 'shipper' then nullif(trim(i.inbound_shipper), '') end, trim(i.vendor), ''),
          coalesce(trim(i.unique2), ''), coalesce(trim(i.unique3), ''), coalesce(trim(i.unique5), ''),
          coalesce(trim(i.unique6), ''), coalesce(trim(i.unique7), ''), coalesce(trim(i.unique8), ''),
          i.quantity, i.received_on::date, i.inventory_age_days, i.synced_at
@@ -98,7 +100,7 @@ declare
   v_loc text := upper(trim(coalesce(p_location, 'ALL')));
   v_tok text[];
   v_res json;
-  c_fields constant text := '^(ITEM|BAY|AREA|ID|CTRL|CUST|RA|RCV|REF|LOT|FCFS|DEALER|DESC|SERIAL|VIN|CHASSIS|CAT|VENDOR|ORIGIN|MILES):.';
+  c_fields constant text := '^(ITEM|BAY|AREA|ID|CTRL|CUST|RA|SN|RCV|REF|LOT|FCFS|COLOR|DEALER|DESC|SERIAL|VIN|CHASSIS|CAT|VENDOR|ORIGIN|MILES):.';
 begin
   v_tok := array(select coalesce(m[1], '') || coalesce(m[2], m[3])
                  from regexp_matches(v_q, '([A-Z]+:)?"([^"]+)"|([^\s,;"]+)', 'g') m);
@@ -113,6 +115,7 @@ begin
              case when r.lwh_id::text = t.tok then 'Control #'
                   when upper(r.customer_id) = t.tok then 'Customer ID'
                   when r.inv_receipt::text = t.tok then 'INV Receipt'
+                  when upper(r.bill_to_ref) = t.tok then 'Bill-To Ref'
                   when upper(r.unique2) = t.tok or upper(r.unique8) = t.tok then 'Serial'
                   when upper(r.unique7) = t.tok then 'VIN'
                   when upper(r.item_number) = t.tok then 'Item'
@@ -122,6 +125,7 @@ begin
                    or upper(r.item_number) = t.tok or upper(r.bay) = t.tok
                    or (r.unique2 <> '' and upper(r.unique2) = t.tok) or (r.unique7 <> '' and upper(r.unique7) = t.tok)
                    or (r.unique8 <> '' and upper(r.unique8) = t.tok)
+                   or (r.bill_to_ref <> '' and upper(r.bill_to_ref) = t.tok)
     ),
     f as (select distinct on (lwh_id) * from hits order by lwh_id),
     pg as (select * from f order by location_sort, location_code, bay, inv_receipt, lwh_id
@@ -131,7 +135,7 @@ begin
       'items', (select count(distinct item_number) from f), 'bays', (select count(distinct bay) from f),
       'not_found', coalesce((select json_agg(t.tok order by t.ord) from unnest(v_tok) with ordinality t(tok, ord)
                              where not exists (select 1 from hits h where h.tok = t.tok)), '[]'::json),
-      'rows', coalesce((select json_agg(row_to_json(z)) from (select location_code, location, bay, bay_area, item_number, item_description, category, chassis, lwh_id::text as lwh_id, customer_id, inv_receipt::text as inv_receipt, bill_to_ref, lot_number, lot_additional, vendor, unique2, unique3, unique5, unique6, unique7, unique8, qty, date_received, age_days, matched_on from pg
+      'rows', coalesce((select json_agg(row_to_json(z)) from (select location_code, location, bay, bay_area, item_number, item_description, category, chassis, lwh_id::text as lwh_id, customer_id, inv_receipt::text as inv_receipt, bill_to_ref, lot_number, lot_additional, vendor, origin, unique2, unique3, unique5, unique6, unique7, unique8, qty, date_received, age_days, matched_on from pg
                          order by pg.location_sort, pg.location_code, pg.bay, pg.inv_receipt, pg.lwh_id) z), '[]'::json))
     into v_res;
     return v_res;
@@ -156,7 +160,7 @@ begin
   m as (
     select r.*,
       upper(concat_ws(' ', r.item_number, r.item_description, r.lwh_id::text, r.customer_id, r.inv_receipt::text,
-                      r.bill_to_ref, r.lot_number, r.lot_additional, r.bay, r.bay_area, r.vendor, r.category, r.chassis,
+                      r.bill_to_ref, r.lot_number, r.lot_additional, r.bay, r.bay_area, r.vendor, r.origin, r.category, r.chassis,
                       r.unique2, r.unique3, r.unique5, r.unique6, r.unique7, r.unique8)) hay
       from _c3 r
   ),
@@ -191,10 +195,12 @@ begin
            when 'CTRL'    then m.lwh_id::text like t2.pat
            when 'CUST'    then upper(m.customer_id) like t2.pat
            when 'RA'      then upper(m.customer_id) like t2.pat
+           when 'SN'      then upper(m.customer_id) like t2.pat
            when 'RCV'     then coalesce(m.inv_receipt::text, '') like t2.pat
            when 'REF'     then upper(m.bill_to_ref) like t2.pat
            when 'LOT'     then upper(m.lot_number) like t2.pat
            when 'FCFS'    then upper(m.lot_number) like t2.pat
+           when 'COLOR'   then upper(m.lot_number) like t2.pat
            when 'DEALER'  then upper(m.lot_additional) like t2.pat
            when 'DESC'    then upper(coalesce(m.item_description, '')) like t2.pat
            when 'SERIAL'  then upper(m.unique2) like t2.pat or upper(m.unique8) like t2.pat
@@ -202,7 +208,7 @@ begin
            when 'CHASSIS' then upper(m.chassis) like t2.pat
            when 'CAT'     then upper(m.category) like t2.pat
            when 'VENDOR'  then upper(m.vendor) like t2.pat
-           when 'ORIGIN'  then upper(m.vendor) like t2.pat
+           when 'ORIGIN'  then upper(m.origin) like t2.pat
            when 'MILES'   then upper(m.unique3) like t2.pat
            when 'AGE'     then case when t2.val like 'AGE>%' then coalesce(m.age_days, 0) > substr(t2.val, 5)::int
                                     else coalesce(m.age_days, 0) < substr(t2.val, 5)::int end
@@ -215,7 +221,7 @@ begin
     'total', (select count(*) from f), 'qty', (select coalesce(sum(qty), 0) from f),
     'items', (select count(distinct item_number) from f), 'bays', (select count(distinct bay) from f),
     'not_found', '[]'::json,
-    'rows', coalesce((select json_agg(row_to_json(z)) from (select location_code, location, bay, bay_area, item_number, item_description, category, chassis, lwh_id::text as lwh_id, customer_id, inv_receipt::text as inv_receipt, bill_to_ref, lot_number, lot_additional, vendor, unique2, unique3, unique5, unique6, unique7, unique8, qty, date_received, age_days, matched_on from pg
+    'rows', coalesce((select json_agg(row_to_json(z)) from (select location_code, location, bay, bay_area, item_number, item_description, category, chassis, lwh_id::text as lwh_id, customer_id, inv_receipt::text as inv_receipt, bill_to_ref, lot_number, lot_additional, vendor, origin, unique2, unique3, unique5, unique6, unique7, unique8, qty, date_received, age_days, matched_on from pg
                        order by pg.rnk, pg.location_sort, pg.location_code, pg.bay, pg.inv_receipt, pg.lwh_id) z), '[]'::json))
   into v_res;
   return v_res;
@@ -225,7 +231,7 @@ end $function$;
 create or replace function public.cust3_dashboard(p_customer text)
 returns jsonb language sql stable set search_path = public as $$
   with r as (select * from public.cust3_inventory(p_customer)),
-  cu as (select code, display_name, columns, features from public.cust_app_customers where code = upper(trim(p_customer)) and active),
+  cu as (select code, display_name, coalesce(v3->'columns', columns) columns, features || coalesce(v3->'features', '{}'::jsonb) features, v3 from public.cust_app_customers where code = upper(trim(p_customer)) and active),
   loc as (select location_code, location, min(location_sort) so, count(*) pallets, coalesce(sum(qty), 0) qty,
                  count(distinct item_number) items, count(distinct bay) bays from r group by 1, 2),
   it as (select item_number, max(item_description) description, max(category) category, max(chassis) chassis,
@@ -240,7 +246,7 @@ returns jsonb language sql stable set search_path = public as $$
             and th.transaction_date >= (now() at time zone 'America/Chicago')::date - 13
           group by 1, 2)
   select jsonb_build_object(
-    'customer', (select jsonb_build_object('code', code, 'name', display_name, 'columns', columns, 'features', features) from cu),
+    'customer', (select jsonb_build_object('code', code, 'name', display_name, 'columns', columns, 'features', features, 'tag', v3->'tag', 'terms', v3->'terms') from cu),
     'as_of', (select max(synced_at) from r),
     'total_pallets', (select count(*) from r), 'total_qty', (select coalesce(sum(qty), 0) from r),
     'total_items', (select count(distinct item_number) from r), 'total_bays', (select count(*) from bay),
@@ -259,7 +265,7 @@ returns jsonb language sql stable set search_path = public as $$
     'categories', coalesce((select jsonb_agg(x order by x.pallets desc) from (
                     select coalesce(nullif(category, ''), 'Other') label, count(*) pallets from r group by 1) x), '[]'::jsonb),
     'origins', coalesce((select jsonb_agg(x order by x.pallets desc) from (
-                    select coalesce(nullif(vendor, ''), 'Not recorded') label, count(*) pallets from r group by 1 order by 2 desc limit 12) x), '[]'::jsonb),
+                    select coalesce(nullif(origin, ''), 'Not recorded') label, count(*) pallets from r group by 1 order by 2 desc limit 12) x), '[]'::jsonb),
     'areas', coalesce((select jsonb_agg(x order by x.pallets desc) from (
                     select coalesce(nullif(bay_area, ''), 'Not recorded') label, count(*) pallets from r group by 1) x), '[]'::jsonb),
     'today', (select jsonb_build_object('in', coalesce(sum(pallets) filter (where t = 'Inbound'), 0),

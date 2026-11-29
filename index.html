@@ -55,6 +55,7 @@
     <button class="tab" data-tab="items" role="tab">Items</button>
     <button class="tab" data-tab="transactions" role="tab">Transactions</button>
     <button class="tab" data-tab="counts" role="tab" id="countsTab" hidden>Cycle Counts <span id="countsBadge" class="tab-badge" hidden></span></button>
+    <button class="tab" data-tab="history" role="tab" id="historyTab" hidden>History</button>
     <button class="tab" data-tab="tags" role="tab" id="tagsTab" hidden>4x6 Tags</button>
     <button class="tab" data-tab="users" role="tab" id="usersTab" hidden>Users</button>
   </nav>
@@ -71,7 +72,7 @@
         </div>
         <button id="dqBtn" class="btn primary">Search</button>
       </div>
-      <p class="tips">Paste a list of IDs to look them all up at once. Try <code>serial:X428</code>, <code>vin:3N1AB7</code>, <code>dealer:5931</code>, <code>cat:engines</code> or <code>bay:E0*</code>.</p>
+      <p class="tips" id="dashTips">Paste a list of IDs to look them all up at once. Try <code>serial:X428</code>, <code>vin:3N1AB7</code>, <code>dealer:5931</code>, <code>cat:engines</code> or <code>bay:E0*</code>.</p>
 
       <section class="totals" id="totals">
         <div><span class="num" id="tPallets">-</span><span class="lbl"><span data-term="Units">Pallets</span> on hand</span></div>
@@ -108,7 +109,7 @@
           </tr></thead><tbody></tbody></table></div>
         </article>
         <article class="card wide" id="cardOrigins" hidden>
-          <h2>On hand by origin (vendor)</h2>
+          <h2>On hand by origin</h2>
           <div id="dashOrigins" class="hbars"></div>
         </article>
         <article class="card" id="cardAreas" hidden>
@@ -138,7 +139,7 @@
         <ul>
           <li><strong>Several words</strong> must all match: <code>jatco cocoon</code></li>
           <li><strong>Paste a list</strong> of Control #s, Return Auths, serials, VINs, INV receipts, item numbers or bays (one per line, or separated by spaces or commas). Anything not found is listed.</li>
-          <li><strong>Field filters:</strong> <code>item:</code> <code>bay:</code> <code>area:</code> <code>ctrl:</code> (Control #) <code>ra:</code> (Return Auth) <code>serial:</code> <code>vin:</code> <code>chassis:</code>
+          <li id="filterTips"><strong>Field filters:</strong> <code>item:</code> <code>bay:</code> <code>area:</code> <code>ctrl:</code> (Control #) <code>ra:</code> (Return Auth) <code>serial:</code> <code>vin:</code> <code>chassis:</code>
             <code>dealer:</code> <code>fcfs:</code> <code>miles:</code> <code>cat:</code> <code>vendor:</code> <code>rcv:</code> (INV receipt) <code>ref:</code> <code>desc:</code></li>
           <li><strong>Wildcards:</strong> <code>bay:E0*</code> finds bays E01 to E09. <strong>Age:</strong> <code>age&gt;180</code> or <code>age&lt;30</code> (days)</li>
           <li><strong>Quotes</strong> keep an item number with spaces together: <code>"SPHFGS6 000 X"</code></li>
@@ -241,12 +242,32 @@
       <div id="ccDetail" hidden></div>
     </section>
 
+    <!-- ============ Unit history ============ -->
+    <section class="panel" id="tab-history" hidden>
+      <div class="tag-intro">
+        <h2>Unit history</h2>
+        <p class="info">Follow a unit from arrival to shipment, including units that already shipped. Scan or paste
+          <span data-label="customer_id">Serial Numbers</span>, Control #s, a Bill-To Ref (inbound or outbound) or an INV receipt, one per line.</p>
+      </div>
+      <div class="toolbar"><textarea id="histQ" rows="3" autocomplete="off" placeholder="One per line"></textarea></div>
+      <div class="toolbar">
+        <button id="histFindBtn" class="btn primary">Look up</button>
+        <button id="histClearBtn" class="btn">Clear</button>
+      </div>
+      <div id="histNotFound" class="filter-bar warn" hidden></div>
+      <div class="result-bar">
+        <p id="histInfo" class="info"></p>
+        <div class="result-actions"><button id="histExportBtn" class="btn red-outline" disabled>Export to Excel</button></div>
+      </div>
+      <div class="table-wrap"><table id="histTable"><thead></thead><tbody></tbody></table></div>
+    </section>
+
     <!-- ============ 4x6 tags ============ -->
     <section class="panel" id="tab-tags" hidden>
       <div class="tag-intro">
         <h2>Print 4x6 tags</h2>
-        <p class="info">Scan or paste Control #s, Return Auths, serials, VINs or an INV receipt (one per line), or use a search like <code>rcv:1206883</code>.
-          Each unit prints on its own 4&times;6 label with the <strong id="tagBigName">Return Auth</strong> as the large barcode.</p>
+        <p class="info">Scan or paste Control #s, <span data-label="customer_id">Customer IDs</span>, serials, Bill-To Refs or an INV receipt (one per line), or use a search like <code>rcv:1206883</code>.
+          Each unit prints on its own 4&times;6 label with the <strong id="tagBigName">Customer ID</strong> as the large barcode.</p>
       </div>
       <div class="toolbar">
         <textarea id="tagQ" rows="3" autocomplete="off" placeholder="One per line, or a search"></textarea>
@@ -312,6 +333,7 @@
 <script src="print.js"></script>
 <script src="tags.js"></script>
 <script src="users.js"></script>
+<script src="history.js"></script>
 <!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
 <script>
 (function () {
