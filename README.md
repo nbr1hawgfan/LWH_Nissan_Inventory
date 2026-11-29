@@ -56,7 +56,7 @@ JsBarcode is bundled in `assets/js/` so tags still print if the CDN is blocked.
 | `cust3_*` SQL functions, `nissan_part_map`, `admin` role | Supabase. Source: `supabase/sql/01_cust3_backend.sql` |
 | Cycle counts | the shared `cc_*` functions (unchanged; admins act as LWH) |
 | Inventory | hourly `RunInventoryPipeline.ps1` on the LWH Companion PC (`current_inventory.sql` 2.3 adds Dealer Code) |
-| Chassis | `powershell/Sync-NissanPartMap.ps1` -> `C:\LWHCompanion\NissanPartMap\`. Run after tbl_Nissan_ToKeep changes (or schedule daily) |
+| Chassis | `powershell/Sync-NissanPartMap.ps1` -> `C:\LWHCompanion\NissanPartMap\`. Double-click `Run-NissanPartMap.cmd` after tbl_Nissan_ToKeep changes, or `Schedule-NissanPartMap-Daily.cmd` once for 5:15 AM daily |
 
 Franklin and Trane stay on the v2 `customer-app` function; nothing here changes them.
 
