@@ -1,0 +1,78 @@
+# Nissan Inventory (LWH / ArcBest) - customer app v3
+
+PIN-protected inventory PWA for Nissan units at Logistics Warehouse (bill-to ArcBest), hosted on GitHub Pages.
+Logistics Warehouse branding in ArcBest colors (Deep Blue `#0D2E4A`, Teal `#3CAF96`, Inter + Oswald), the same look as the
+ArcBest dock appointment app. Time, temperature and today's forecast in the header.
+
+This is the **first app on the v3 customer template**. CFMoto (WHSE30, 8501 State Hwy 45) and ArcBest get their own copies:
+separate repos, separate addresses, separate users. A PIN only ever sees its own customer's data.
+
+## Tabs
+| Tab | What it does |
+|---|---|
+| Dashboard | Find-anything search, units on hand, latest day in / out, by category, by origin (vendor), last 14 days, top items |
+| Inventory | Smart search (below), every Nissan field, click a row for all fields + print its tag, Excel export, request a count |
+| Items | Every item number with category, units, bays, oldest |
+| Transactions | Loads and units in / out, by shipper / consignee, up to 92 days |
+| Cycle Counts | Same as the Trane / Franklin apps (request, scan, review, results, schedules). Default is a scan-only unit check |
+| 4x6 Tags | Scan or paste Control #s / Return Auths / serials / VINs / a receipt, preview, print one 4x6 label per unit |
+| Users | Admins only: add people, change role, change PIN, remove, recent activity |
+
+## Nissan fields (from birdseye `WSE_INV_Transactions`, same as the old Nissan sheet query)
+| App label | WMS field | Supabase `current_inventory` |
+|---|---|---|
+| Control # | ControlNumber (LWH ID) | `pallet_id` |
+| Return Auth | Comments | `customer_id` (the large barcode on the tag) |
+| FCFS | LotNum | `lot_number` |
+| Dealer Code | LotAdditional | `lot_additional` (added in current_inventory.sql 2.3) |
+| Serial | Unique2 | `unique2` |
+| Mileage | Unique3 | `unique3` |
+| Chassis | `tbl_Nissan_ToKeep.Chassis_Number`, matched on item number | `nissan_part_map` (Sync-NissanPartMap.ps1) |
+| Category | Engines if item starts 100/101/1F9/211/112/140/A0102/A0103/1100, COCOON if vendor COCOON, else Transmissions | worked out in `cust3_inventory` from the v3 config |
+| VIN / Serial 2 / Receipt Note / Packaging | Unique7 / Unique8 / Unique5 / Unique6 | detail view + export only |
+
+Labels, which columns show in the table (`detail: true` = detail view + export only), the tag layout and the word for one
+tag ("unit") all live in **`cust_app_customers.v3`** for the customer, not in code. Change them there; no redeploy needed.
+
+## Smart search
+| Type this | You get |
+|---|---|
+| `jatco cocoon` | every unit where all the words match some field |
+| a pasted list of Control #s, Return Auths, serials, VINs, receipts, items or bays | exact lookup of all of them, with the ones **not found** listed |
+| `ctrl:` `ra:` `serial:` `vin:` `chassis:` `dealer:` `fcfs:` `miles:` `cat:` `vendor:` `area:` `item:` `bay:` `rcv:` `ref:` `desc:` | search one field |
+| `bay:E0*` | wildcard |
+
+## 4x6 tags
+Each unit prints on its own 4 x 6 in page: Return Auth as a large Code 128 (falls back to the Control # and says so when there
+is no Return Auth), the Control # as a second barcode, bay, then Item, Category, Chassis, Serial, Dealer Code, FCFS, Received.
+Print dialog: the label printer, paper 4 x 6 in, margins None, scale 100%. Use **Print a test tag** first. Every print is logged.
+JsBarcode is bundled in `assets/js/` so tags still print if the CDN is blocked.
+
+## How it fits together
+| Piece | Where |
+|---|---|
+| PWA (this repo) | GitHub Pages |
+| `customer-app-v3` edge function | Supabase LWH Companion. PIN sign-in, sessions, roles, user management, all reads. Source: `supabase/functions/customer-app-v3` |
+| `cust3_*` SQL functions, `nissan_part_map`, `admin` role | Supabase. Source: `supabase/sql/01_cust3_backend.sql` |
+| Cycle counts | the shared `cc_*` functions (unchanged; admins act as LWH) |
+| Inventory | hourly `RunInventoryPipeline.ps1` on the LWH Companion PC (`current_inventory.sql` 2.3 adds Dealer Code) |
+| Chassis | `powershell/Sync-NissanPartMap.ps1` -> `C:\LWHCompanion\NissanPartMap\`. Run after tbl_Nissan_ToKeep changes (or schedule daily) |
+
+Franklin and Trane stay on the v2 `customer-app` function; nothing here changes them.
+
+## Roles
+- **Customer**: inventory, items, transactions, tags, count requests and results.
+- **LWH**: also runs, reviews and closes cycle counts.
+- **Admin**: LWH + the Users tab. PINs are exactly 6 digits, unique within the app, not all one digit or in a row.
+  The app always keeps at least one admin. Changing someone's role or PIN signs them out.
+
+## Making the CFMoto (or ArcBest) app
+1. Copy this repo (new repo, e.g. `LWH_CFMoto_Inventory`). Change `config.js` (customer code, title, fileBase), `manifest.json` and the icons.
+2. In Supabase add the customer row to `cust_app_customers` with its `v3` config: columns (Franklin-style for CFMoto),
+   `terms` (`pallet`), `tag`, `features` (`cycle_counts`, `tags`, `user_admin`). Leave out `chassis_map` and `category`.
+3. Add WHSE30 to `cust_app_locations` so it shows by name.
+4. Add the new site's address to `ALLOWED_ORIGINS` in `customer-app-v3` and redeploy.
+5. Add the first admin (SQL once, or an LWH admin adds them in the app).
+
+## Version
+3.0.0 (2026-11-28). Bump `CACHE` in `sw.js` on every release so phones pick up the new files.
