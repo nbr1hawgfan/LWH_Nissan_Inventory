@@ -55,10 +55,15 @@ JsBarcode is bundled in `assets/js/` so tags still print if the CDN is blocked.
 | `customer-app-v3` edge function | Supabase LWH Companion. PIN sign-in, sessions, roles, user management, all reads. Source: `supabase/functions/customer-app-v3` |
 | `cust3_*` SQL functions, `nissan_part_map`, `admin` role | Supabase. Source: `supabase/sql/01_cust3_backend.sql` |
 | Cycle counts | the shared `cc_*` functions (unchanged; admins act as LWH) |
-| Inventory | hourly `RunInventoryPipeline.ps1` on the LWH Companion PC (`current_inventory.sql` 2.3 adds Dealer Code) |
-| Chassis | `powershell/Sync-NissanPartMap.ps1` -> `C:\LWHCompanion\NissanPartMap\`. Run after tbl_Nissan_ToKeep changes (or schedule daily) |
+| Inventory | hourly `RunInventoryPipeline.ps1` on the LWH Companion PC (`current_inventory.sql` 2.3 adds Dealer Code, 2.4 adds each unit's Bill-To Ref and inbound shipper) |
+| Chassis | `powershell/Sync-NissanPartMap.ps1` -> `C:\LWHCompanion\NissanPartMap\`. Double-click `Run-NissanPartMap.cmd` after tbl_Nissan_ToKeep changes, or `Schedule-NissanPartMap-Daily.cmd` once for 5:15 AM daily |
 
 Franklin and Trane stay on the v2 `customer-app` function; nothing here changes them.
+
+## Unit history (optional for Nissan)
+The History tab is on for CFMoto. To turn it on for Nissan: back-fill with
+`Sync-UnitHistory.ps1 -Customers "CFMOTO,NISSAN" -Backfill` (large: about 400k units since 2023), then set
+`features.unit_history` to true in Nissan's v3 config.
 
 ## Roles
 - **Customer**: inventory, items, transactions, tags, count requests and results.
@@ -75,4 +80,4 @@ Franklin and Trane stay on the v2 `customer-app` function; nothing here changes 
 5. Add the first admin (SQL once, or an LWH admin adds them in the app).
 
 ## Version
-3.0.0 (2026-11-28). Bump `CACHE` in `sw.js` on every release so phones pick up the new files.
+3.1.0 (2026-11-28). Bump `CACHE` in `sw.js` on every release so phones pick up the new files.
