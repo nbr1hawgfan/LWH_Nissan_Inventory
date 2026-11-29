@@ -250,15 +250,15 @@
           <span data-label="customer_id">Serial Numbers</span>, Control #s, a Bill-To Ref (inbound or outbound) or an INV receipt, one per line.</p>
       </div>
       <div class="toolbar"><textarea id="histQ" rows="3" autocomplete="off" placeholder="One per line"></textarea></div>
-      <div class="toolbar">
-        <button id="histFindBtn" class="btn primary">Look up</button>
-        <button id="histClearBtn" class="btn">Clear</button>
+      <div class="action-row">
+        <div class="action-group">
+          <button id="histFindBtn" class="btn primary">Look up</button>
+          <button id="histClearBtn" class="btn">Clear</button>
+        </div>
+        <div class="action-group"><button id="histExportBtn" class="btn red-outline" disabled>Export to Excel</button></div>
       </div>
       <div id="histNotFound" class="filter-bar warn" hidden></div>
-      <div class="result-bar">
-        <p id="histInfo" class="info"></p>
-        <div class="result-actions"><button id="histExportBtn" class="btn red-outline" disabled>Export to Excel</button></div>
-      </div>
+      <p id="histInfo" class="info result-line"></p>
       <div class="table-wrap"><table id="histTable"><thead></thead><tbody></tbody></table></div>
     </section>
 
@@ -272,18 +272,16 @@
       <div class="toolbar">
         <textarea id="tagQ" rows="3" autocomplete="off" placeholder="One per line, or a search"></textarea>
       </div>
-      <div class="toolbar">
-        <button id="tagFindBtn" class="btn primary">Find units</button>
-        <button id="tagClearBtn" class="btn">Clear</button>
-        <button id="tagSampleBtn" class="btn">Print a test tag</button>
+      <div class="action-row">
+        <div class="action-group">
+          <button id="tagFindBtn" class="btn primary">Find units</button>
+          <button id="tagClearBtn" class="btn">Clear</button>
+          <button id="tagSampleBtn" class="btn">Print a test tag</button>
+        </div>
+        <div class="action-group"><button id="tagPrintBtn" class="btn red-outline" disabled>Print tags</button></div>
       </div>
       <div id="tagNotFound" class="filter-bar warn" hidden></div>
-      <div class="result-bar">
-        <p id="tagInfo" class="info"></p>
-        <div class="result-actions">
-          <button id="tagPrintBtn" class="btn red-outline" disabled>Print tags</button>
-        </div>
-      </div>
+      <p id="tagInfo" class="info result-line"></p>
       <div id="tagPreview" class="tag-preview"></div>
       <details class="help">
         <summary>Printer setup (Zebra or other 4x6 label printer)</summary>

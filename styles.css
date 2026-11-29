@@ -452,3 +452,9 @@ tr.inactive td{color:var(--muted)}
   body.printing-tags .t46{border:0;break-after:page;page-break-after:always}
   body.printing-tags .t46:last-child{break-after:auto;page-break-after:auto}
 }
+
+/* Tags / History: space under the scan box, one button row (main actions left, print / export right) */
+.action-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 14px}
+.action-group{display:flex;gap:10px;flex-wrap:wrap}
+.result-line{margin:4px 0 12px}
+.result-line:empty{display:none}
