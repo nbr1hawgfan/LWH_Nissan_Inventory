@@ -429,6 +429,8 @@ tr.inactive td{color:var(--muted)}
 .t46-co{font-weight:700;font-size:11pt;line-height:1.1}
 .t46-co small{display:block;font-weight:400;font-size:8pt}
 .t46-cust{font-weight:700;font-size:20pt;letter-spacing:.5px}
+.t46-head.solo{justify-content:center}
+.t46-head.solo .t46-cust{font-size:30pt;letter-spacing:2px}
 .t46-biglab{margin-top:.08in;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
 .t46-big{display:block;width:100%;height:1.35in}
 .t46-bigtxt{font-family:"Courier New",monospace;font-weight:700;font-size:22pt;text-align:center;line-height:1.05;word-break:break-all}

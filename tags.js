@@ -4,6 +4,8 @@
      fallback  field used when "big" is blank (Nissan: lwh_id = Control #), and the tag says so
      small     second, smaller barcode (Nissan: lwh_id)
      fields    the text lines under the barcodes
+     brand     "customer" = the customer's name only: no Logistics Warehouse / ArcBest name and no LWH
+               warehouse code (CFMoto: the tag travels with the unit to the dealer)
    Labels come from the customer's column names, so CFMoto / ArcBest only need their own config. */
 (function () {
   "use strict";
@@ -14,7 +16,8 @@
   const ASK_OVER = 150;
 
   const cfg = () => Object.assign({ big: "customer_id", fallback: "lwh_id", small: "lwh_id",
-    fields: ["item_number", "item_description", "lot_number", "date_received", "bay"] }, (A.S.config && A.S.config.tag) || {});
+    fields: ["item_number", "item_description", "lot_number", "date_received", "bay"] },
+    (A.S.dash && A.S.dash.customer && A.S.dash.customer.tag) || (A.S.config && A.S.config.tag) || {});   // dashboard copy is fresh
   const label = (k) => A.labelOf(k, { lwh_id: "LWH ID", customer_id: "Customer ID", item_number: "Item", bay: "Bay",
     date_received: "Received", lot_number: "Lot", item_description: "Description" }[k] || k);
   const val = (row, k) => {
@@ -29,10 +32,12 @@
     if (!bigVal) { bigKey = c.fallback; bigVal = val(row, c.fallback); note = `No ${label(c.big)} on file: large barcode is the ${label(c.fallback)}`; }
     const smallVal = c.small && c.small !== bigKey ? val(row, c.small) : "";
     const lines = (c.fields || []).filter((k) => k !== "bay").map((k) => [label(k), val(row, k)]).filter(([, v]) => v);
+    const custOnly = c.brand === "customer";
+    const custName = esc((A.cfg.fileBase || A.S.dash.customer.name || "").toUpperCase());
     return `<div class="t46">
-      <div class="t46-head">
-        <div class="t46-co">Logistics Warehouse, Inc.<small>${esc(A.cfg.account ? A.cfg.account + " account" : "Fort Smith, AR")}</small></div>
-        <div class="t46-cust">${esc((A.cfg.fileBase || A.S.dash.customer.name || "").toUpperCase())}</div>
+      <div class="t46-head${custOnly ? " solo" : ""}">
+        ${custOnly ? "" : `<div class="t46-co">Logistics Warehouse, Inc.<small>${esc(A.cfg.account ? A.cfg.account + " account" : "Fort Smith, AR")}</small></div>`}
+        <div class="t46-cust">${custName}</div>
       </div>
       <div class="t46-biglab">${esc(label(bigKey))}</div>
       <svg class="t46-big" data-bc="${esc(bigVal)}" data-size="big"></svg>
@@ -44,7 +49,7 @@
         ${(c.fields || []).includes("bay") ? `<div class="t46-bay">Bay<b>${esc(val(row, "bay"))}</b></div>` : ""}
       </div>
       <dl class="t46-grid">${lines.map(([l, v]) => `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-      <div class="t46-foot"><span>${esc(row.location || "")}</span><span>Printed ${esc(new Date().toLocaleDateString("en-US"))}</span></div>
+      <div class="t46-foot"><span>${custOnly ? "" : esc(row.location || "")}</span><span>Printed ${esc(new Date().toLocaleDateString("en-US"))}</span></div>
     </div>`;
   }
 
