@@ -94,6 +94,9 @@ try {
     }
 
     # ---------- replace in Supabase (one transaction) ----------
+    # Supabase refuses secret keys from browser-like clients; PowerShell's default User-Agent says "Mozilla",
+    # so send our own (same as SyncSupabase.ps1). Without this the call fails with 401 Unauthorized.
+    $userAgent = "LWHCompanionNissanPartMap/1.0"
     $headers = @{ "apikey" = $supabaseSecret }
     if ($supabaseSecret -like "eyJ*") { $headers["Authorization"] = "Bearer $supabaseSecret" }
 
@@ -104,6 +107,7 @@ try {
         -Method Post `
         -Uri "$supabaseUrl/rest/v1/rpc/nissan_part_map_replace" `
         -Headers $headers `
+        -UserAgent $userAgent `
         -ContentType "application/json; charset=utf-8" `
         -Body $bytes
 
