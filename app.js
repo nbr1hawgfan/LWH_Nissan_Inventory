@@ -300,8 +300,10 @@
   /* Customer ID only shows once this customer's own tags are in the WMS (Trane from January). */
   function allColumns() {
     const hasCust = S.dash.has_customer_ids !== false;
-    const cols = (S.config && S.config.columns) || S.dash.customer.columns;
-    return cols.filter((c) => c.key !== "customer_id" || hasCust);
+    // the dashboard's copy is fresh on every load, so column changes in Supabase show without signing in again
+    const cols = (S.dash.customer && S.dash.customer.columns) || (S.config && S.config.columns) || [];
+    // Customer ID hides until a customer's own tags are in the WMS (Trane), unless the column says always (CFMoto serials)
+    return cols.filter((c) => c.key !== "customer_id" || hasCust || c.always);
   }
   /* columns marked "detail" only show in the unit's detail view and the Excel export */
   const columns = () => allColumns().filter((c) => !c.detail);
@@ -328,7 +330,7 @@
       $("invTable").querySelector("tbody").innerHTML = r.rows.length
         ? r.rows.map((row, i) => `<tr class="clickable" data-row="${i}" tabindex="0" title="Show every field">` + cols.map((c) => cell(c.key, row)).join("") +
             (showMatch ? `<td><span class="match">${esc(row.matched_on)}</span></td>` : "") + "</tr>").join("")
-        : `<tr><td class="empty" colspan="${cols.length + 1}">Nothing matches "${esc(S.query)}". Try fewer words, part of a number, or the search tips above.</td></tr>`;
+        : `<tr><td class="empty" colspan="${cols.length + 1}">${S.query ? `Nothing matches "${esc(S.query)}". Try fewer words, part of a number, or the search tips above.` : `No ${esc(units())} on hand yet.`}</td></tr>`;
       const nf = r.not_found || [];
       $("notFound").hidden = !nf.length;
       if (nf.length) $("notFound").innerHTML = `<span><strong>${nf.length === 1 ? "1 entry" : num(nf.length) + " entries"} not found</strong> in current inventory: ${esc(nf.slice(0, 40).join(", "))}${nf.length > 40 ? " ..." : ""}</span>`;
