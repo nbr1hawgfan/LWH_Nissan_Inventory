@@ -458,3 +458,6 @@ tr.inactive td{color:var(--muted)}
 .action-group{display:flex;gap:10px;flex-wrap:wrap}
 .result-line{margin:4px 0 12px}
 .result-line:empty{display:none}
+
+/* Holds the saved sign-in name for password managers; never seen */
+.login-card input.pm-user{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}

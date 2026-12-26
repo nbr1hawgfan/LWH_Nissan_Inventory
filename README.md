@@ -80,4 +80,7 @@ The History tab is on for CFMoto. To turn it on for Nissan: back-fill with
 5. Add the first admin (SQL once, or an LWH admin adds them in the app).
 
 ## Version
+3.1.5 (2026-12-25): Transactions could look empty when the browser filled a saved sign-in name into the search box. Search
+boxes now refuse autofill, the PIN has its own sign-in form, and Transactions has a Clear search button.
+
 3.1.0 (2026-11-28). Bump `CACHE` in `sw.js` on every release so phones pick up the new files.
