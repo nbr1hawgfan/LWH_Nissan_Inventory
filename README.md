@@ -1,4 +1,4 @@
-# Nissan Inventory (LWH / ArcBest) 4.1
+# Nissan Inventory (LWH / ArcBest) 4.2
 
 Question-first inventory app for Nissan engines and transmissions, https://nissan.logisticswarehouse.net. ArcBest approved it Dec 29 2026.
 
@@ -7,15 +7,21 @@ Question-first inventory app for Nissan engines and transmissions, https://nissa
 | `app.js` | Sign-in, loading, Ask, every tab, filters, Excel, reports, 4x6 tags, people |
 | `voice.js` | "Hey Logistics": speak and talk back (browser speech, no cost) |
 | `picture.js` | Play 90 days: every load as a truck |
+| `scan.js` | Scan tab: walk the floor and check any tag. Uses `assets/js/scanner.js` and ZXing, same as CFMOTO |
+| `scrap.js` | Scrap tab |
 | `config.js` | Addresses of the two backends |
 | `supabase/functions/nissan-hub` | Live units, 90 days of movement, activity notes. Same PINs and sessions as `customer-app-v3`, Nissan only |
 | `supabase/sql/04_nissan_app_v4.sql` | `nissan_app_live()`, `nissan_app_moves()`: read-only, service role only |
+| `supabase/sql/05_nissan_scrap_and_scan.sql` | `nissan_app_scrap()`, `nissan_app_unit()`: scrap history and one Control # back to Aug 2023, read-only |
 | `classic/` | The 3.1.5 app, still working at `/classic/` with the same PINs |
 
 - Ask is not AI: it matches words it knows and answers from the live data. Questions show in People > Recent activity.
 - History is the last 90 days. No cycle counts. Wooden crates (SO47S) are engine crates, not transmissions.
 - The 4x6 tag has a barcode for every line and no bay. Bars are whole dots at 203 dpi.
 - Reports builds the Excel files in the browser. "Units missing information" shows for LWH and Admin sign-ins only.
+- Scan never changes inventory. The list lives on the device; units that don't match are written to People > Recent activity.
+- "Marked scrap" means the vendor or bay name contains SCRAP.
+- Scrap months and the 12-month share come from `nissan_units` (nightly). Months inside the last 90 days use the app's own count.
 - Every release: raise `?v=` in `index.html`, and `CACHE` and `V` in `sw.js`, to the same number.
 - To go back to 3.1.5: revert the 4.1.0 commit.
 

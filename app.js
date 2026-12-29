@@ -1,4 +1,4 @@
-/* Nissan Inventory 4.0, question-first. No AI: Ask matches words it knows and answers from the live data.
+/* Nissan Inventory 4.2, question-first. No AI: Ask matches words it knows and answers from the live data.
    Sign-in, sign-out and people: customer-app-v3. Live units and 90 days of movement: nissan-hub (one array per column).
    Order of this file: helpers, drawings, sign-in and loading, then main() with Ask, the tabs, the lists, tags and people. */
 {
@@ -31,7 +31,7 @@ const shellArt=(c1,c2)=>`<path d="M40 74L56 16q3 -9 13 -9h82q10 0 13 9l16 58z" f
 const draw=(k,f)=>{let g=ART[k];if(k=='k'){const c=(String(f||'').toLowerCase().match(/blue|yellow|green|orange|pink|purple/g)||['blue']);g=shellArt(CC[c[0]],CC[c[1]||c[0]])}return `<svg viewBox="0 0 220 168" aria-hidden="true">${g}</svg>`},artOf=(f,t)=>t=='C'?'k':t=='X'?'x':t=='E'?(/^V/.test(f)?'v':'i'):/speed/.test(f)?'a':'c';
 const TN={E:'engines',T:'transmissions',C:'empty shells',X:'wooden engine crates',CX:'empty shells and crates'},T1={E:'engine',T:'transmission',C:'empty shell',X:'wooden engine crate'},CAT={E:'Engine',T:'Transmission',C:'Empty shell',X:'Engine crate'};
 
-const TABS={ask:'Ask',list:'Inventory list',stock:'What we have',moved:'What moved',play:'Play 90 days',dealers:'Dealers',bays:'Bays',tools:'Tags',reports:'Reports',guide:'New here?',people:'People'};
+const TABS={ask:'Ask',scan:'Scan',list:'Inventory list',stock:'What we have',moved:'What moved',scrap:'Scrap',play:'Play 90 days',dealers:'Dealers',bays:'Bays',tools:'Tags',reports:'Reports',guide:'New here?',people:'People'};
 let ready=null;
 const show=k=>{if(!TABS[k])k='ask';for(const t in TABS)$(t).hidden=t!=k;for(const b of $('nav').children)b.dataset.go==k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(ready)ready.shown(k)};
 const go=k=>{if(location.hash!='#'+k)location.hash=k;else show(k);scrollTo(0,0)};
@@ -57,7 +57,7 @@ const whoOf=(dir,ref,s,c)=>{s=s||'';c=c||'';if(dir=='I'){if(/cocoon/i.test(ref))
 const shape=(L,M)=>{TODAY=L.today;START=plus(TODAY,-89);const by=new Map,item=([it,ds,cat,ch])=>{let x=by.get(it);if(!x){const t=WOOD(it,ds)?'X':SHELL(it,cat)?'C':cat=='Engines'?'E':'T',f=t=='X'?'Engine crate':t=='C'?shellName(it):famOf(ch);by.set(it,x={it,ds:ds&&ds!=it?ds:'',ch:ch||'',t,f,n:0,b:0,key:sq((ch||'')+it+' '+f)})}return x};
  const li=L.items.map(item),mi=M.items.map(item),rows=(C,n,ix)=>{const ks=Object.keys(C),a=new Array(n);for(let i=0;i<n;i++){const o={};for(const k of ks)o[k]=C[k][i]??'';o.x=ix[o.it];a[i]=o}return a};
  const units=rows(L.inv,L.inv.id.length,li),bb=new Map,seen=new Set,dl=new Map,deal=d=>{let x=dl.get(d);if(!x)dl.set(d,x={d,e:0,t:0,h:0,i:0});return x};
- for(const u of units){u.x.n++;const k=u.x.it+'|'+u.bay;if(!seen.has(k)){seen.add(k);u.x.b++}let b=bb.get(u.bay);if(!b)bb.set(u.bay,b={b:u.bay,n:0,e:0});b.n++;if(u.x.t=='E')b.e++;if(u.dl&&u.dl!='0000'&&'ET'.includes(u.x.t)){const x=deal(u.dl);x.h++;u.x.t=='E'?x.e++:x.t++}}
+ for(const u of units){u.sc=/scrap/i.test(u.vd)||/scrap/i.test(u.bay)?'Yes':'';u.x.n++;const k=u.x.it+'|'+u.bay;if(!seen.has(k)){seen.add(k);u.x.b++}let b=bb.get(u.bay);if(!b)bb.set(u.bay,b={b:u.bay,n:0,e:0});b.n++;if(u.x.t=='E')b.e++;if(u.dl&&u.dl!='0000'&&'ET'.includes(u.x.t)){const x=deal(u.dl);x.h++;u.x.t=='E'?x.e++:x.t++}}
  const loads=M.loads.map(([d,dir,ref,rc,s,c,n])=>({d,out:dir=='O',ref:ref||'(no ref)',rc:rc??'',who:whoOf(dir,ref,s,c),n})),txs=rows(M.tx,M.tx.id.length,mi),mm=new Map;txs.in=new Map;
  for(const t of txs){const l=loads[t.l];t.l=l;t.d=l.d;t.out=l.out;t.k=l.out?(l.who=='Scrap'?'S':l.who=='Correction'?'G':'O'):'I';if(!l.out){txs.in.set(t.id,t);const m=t.ra.match(/^([0-9A-Z]+)-T\d/);if(m)deal(m[1]).i++}const k=t.d+t.k+t.x.it;let v=mm.get(k);if(!v)mm.set(k,v={d:t.d,k:t.k,x:t.x,t:t.x.t,f:t.x.f,n:0});v.n++}
  return{all:[...by.values()],units,txs,loads,mv:[...mm.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),dealers:[...dl.values()],bays:[...bb.values()],level:[...M.level.filter(x=>x[0]<TODAY).map(x=>[x[0],+x[1]]),[TODAY,units.length]],synced:L.synced_at}};
@@ -74,7 +74,7 @@ const begin=()=>{$('gateArt').innerHTML=draw('v')+draw('c');$('retry').onclick=(
 
 const main=R=>{
 const all=R.all,items=all.filter(x=>x.n).sort((a,b)=>b.n-a.n),loads=R.loads,mv=R.mv,dealers=R.dealers,bays=R.bays;
-const units=R.units,txs=R.txs,SINCE=fd(START);
+const units=R.units,txs=R.txs,SINCE=fd(START);let HIST=null;const hist=hub('scrap').then(h=>HIST=h&&h.items&&h.months?h:null).catch(e=>{console.error(e);return null});
 $('nav').innerHTML=Object.entries(TABS).filter(([k])=>k!='people'||ME.role=='admin').map(([k,v])=>`<button data-go="${k}">${v}</button>`).join('');
 $('art').innerHTML=`<div>${draw('v')}<span><b id="ae"></b>engines</span></div><div>${draw('c')}<span><b id="at"></b>transmissions</span></div>`;
 const total=sum(items,x=>x.n),byT=t=>sum(items.filter(x=>t.includes(x.t)),x=>x.n),junk=s=>!s||/^(.)\1+$/.test(s);
@@ -151,6 +151,12 @@ const bayA=b=>({cls:'',big:nf(b.n),say:`units in ${bayN(b.b)}.`,more:`${nf(b.e)}
 
 let prev=null;
 const CHAT=[[/^ (hi|hello|hey|howdy|good (morning|afternoon|evening))( there)? $/,'Hello',"What can I look up for you?"],[/\b(thanks|thank you)\b/,'Anytime','Ask me another whenever you like.'],[/\bjoke\b/,'Okay',"Why did the transmission get promoted? It handled every shift."],[/\b(who are you|your name)\b/,'Logistics',"I look up engines and transmissions at Logistics Warehouse in Fort Smith."]];
+const toScrap='<div><button class="btn" data-go="scrap">Open the Scrap tab</button></div>';
+const markA=(F,t)=>{const a=units.filter(u=>u.sc&&(!t||t.includes(u.x.t))&&(!F||F.f(u.x))),l=F?F.l:t?TN[t]:'units';return{cls:a.length?'scrap':'none',big:nf(a.length),say:`${l} on hand are marked scrap.`,more:'SCRAP is in the vendor or bay name.',ev:(a.length?seeB('inv',{sc:'Yes',...(t?{cat:CAT[t]||'shell, crate'}:{}),...(F?{ch:F.c}:{})},'See these units')+`<div><h3>By family</h3>${bars(group(a,u=>u.x.f,()=>1).slice(0,9),{c:'scrap'})}</div>`:'')+toScrap}};
+const shareA=(F,t)=>{if(!HIST)return{cls:'none',big:'One moment',l:1,say:'The longer history is still loading.',more:'Ask again in a few seconds.',ev:toScrap};if(t&&!/^[ET]$/.test(t))return none;
+ const a=HIST.items.filter(y=>(!t||y[1]==t)&&(!F||F.mf({x:{key:sq(y[2]+y[0]+' '+famOf(y[2]))},f:famOf(y[2])}))),i=sum(a,y=>y[3]),s=sum(a,y=>y[4]),h=sum(a,y=>y[5]),l=F?F.l:t?TN[t]:'engines and transmissions',p=(x,y)=>y?Math.round(x/y*100)+'%':'0%';if(!i)return{cls:'none',big:'None',say:`No ${l} came in during the last 12 months.`,more:'',ev:toScrap};
+ const by=k=>{const z=a.filter(y=>y[1]==k);return[TN[k][0].toUpperCase()+TN[k].slice(1),sum(z,y=>y[4]),sum(z,y=>y[3])]};
+ return{cls:'scrap',big:p(s,i),l:1,say:`of ${l} received in the last 12 months are already scrapped.`,more:`${nf(s)} of ${nf(i)}. ${nf(h)} are still here.`,ev:(!F&&!t?`<div><h3>By type</h3>${['E','T'].map(by).map(([k,x,y])=>`<div class="bar"><span>${k}</span><span><i class="scrap" style="width:${x/y*100}%"></i></span><b>${p(x,y)}</b></div>`).join('')}</div>`:`<div><h3>What became of them</h3>${bars([['Scrapped',s,'scrap'],['Shipped or other',i-s-h,'out'],['Still here',h]])}</div>`)+toScrap,go:['How many units are marked scrap?','What percentage of transmissions go to scrap?']}};
 const read=raw=>{const q=' '+raw.toLowerCase().replace(/[?!,]/g,' ').replace(/\s+/g,' ').trim()+' ',Q=up(raw).replace(/[?.!]+$/,'');
  if(lx.has(Q))return loadA(lx.get(Q));
  for(const w of raw.split(/[\s,;?]+/).map(up)){const L=look(w);if(L)return L.length>1?manyA(w,L):unitA(L[0]);if(lx.has(w)&&w.length>5)return loadA(lx.get(w));if(/^[0-9A-Z]{2,6}-T\d{6,}$/.test(w))return{cls:'none',big:'Not here',l:1,say:`${w} isn't on hand, and hasn't come in or shipped since ${SINCE}.`,more:'Check the number, or ask us to look further back.',ev:''}}
@@ -161,6 +167,8 @@ const read=raw=>{const q=' '+raw.toLowerCase().replace(/[?!,]/g,' ').replace(/\s
  if(m=q.match(/\bbay ([a-z0-9_-]+)/)){const b=bx.get(up(m[1]));if(b)return bayA(b)}
  if(/\b(fullest|biggest|most full)\b.*\bbays?\b|\bbays?\b.*\bmost\b/.test(q)){const a=[...bays].sort((a,b)=>b.n-a.n).slice(0,10);return{cls:'',big:a[0].b=='_STAGE'?'Staging':a[0].b,l:1,say:`holds the most, with ${pl(a[0].n)}.`,more:`${nf(bays.length)} bays and areas are in use.`,ev:`<div><h3>Fullest 10</h3>${bars(a.map(b=>[b.b=='_STAGE'?'Staging':b.b,b.n]))}</div>`}}
  let F=pick(q),t=typ(q),p=when(q);if(F)t=null;
+ if(/\bscrap/.test(q)&&/\b(marked|waiting|still here|on hand|to be scrapped|ready (for|to)|tagged)\b/.test(q)&&!p)return markA(F,t);
+ if(/\bscrap/.test(q)&&/\b(percent(age)?|share|rate|ratio|portion|how often|what part)\b|%/.test(q)&&!p)return shareA(F,t);
  const cont=/^ (and|what about|how about) /.test(q);
  let k=/\bscrap(s|ped|ping)?\b/.test(q)?'S':/\b(came|come|coming|received?|arrived?|inbound|got in|sent back|in today|returned)\b/.test(q)?'I':/\b(ship|shipped|shipping|sent|outbound|went out|delivered)\b/.test(q)?'O':/\b(left|gone|went)\b/.test(q)?'A':null;
  const to=/\bjatco\b/.test(q)?'Jatco':/\batc\b/.test(q)?'ATC Drivetrain':/\bto arcbest\b/.test(q)?'ArcBest':null;if(to)k='O';
@@ -186,7 +194,7 @@ const ask=(raw,spoke)=>{raw=raw.replace(/^\s*(hey|hi|ok|okay|play)?[\s,]*logisti
 window.Hub={ask:async t=>({chat:true,say:ask(t,true)||'Here are your answers.'})};
 $('qf').onsubmit=e=>{e.preventDefault();ask($('q').value)};$('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();ask(e.target.value)}};
 const nice=u=>u.ra&&/^\d{4}-T\d{8}$/.test(u.ra)&&!junk(u.sn),sampleRA=(units.find(u=>nice(u)&&u.x.t=='E'&&/^[A-Z]\d/.test(u.bay)&&/^\d{5}$/.test(u.mi))||units[0]||{}).ra||'',goneRA=(txs.find(t=>t.k=='O'&&nice(t)&&t.l.who&&txs.in.get(t.mf))||{}).ra||'',topDealer=([...dealers].sort((a,b)=>b.h-a.h)[0]||{}).d||'';
-$('ex').innerHTML=['What shipped in the last 5 weeks?','What came in last week?','How many VK56 engines do we have?','How much went to scrap this month?',`What do we have from dealer ${topDealer}?`,'Where is '+sampleRA+'?','Did '+goneRA+' ship?','How many units went to Jatco this month?','How many empty shells do we have?'].map(x=>`<button data-ask="${esc(x)}">${esc(x)}</button>`).join('');
+$('ex').innerHTML=['What shipped in the last 5 weeks?','What came in last week?','How many VK56 engines do we have?','How much went to scrap this month?','What percentage of engines go to scrap?',`What do we have from dealer ${topDealer}?`,'Where is '+sampleRA+'?','Did '+goneRA+' ship?','How many units went to Jatco this month?','How many empty shells do we have?'].map(x=>`<button data-ask="${esc(x)}">${esc(x)}</button>`).join('');
 $('say').textContent='Or tap one of these:';if(innerWidth<820)$('q').placeholder='Type a question';
 
 /* ---------- the day's briefing, on screen and out loud ---------- */
@@ -225,13 +233,13 @@ const moved=()=>{$('mk').innerHTML=Object.entries(MK).map(([k,v])=>`<button data
 
 /* dealers, bays, tag */
 $('dt').textContent=`Units on hand from ${nf(dealers.filter(d=>d.h).length)} dealer codes`;
-const deal=()=>{const f=up($('df').value),a=dealers.filter(d=>d.d.includes(f)).sort((a,b)=>b.h-a.h),mx=Math.max(1,...a.map(d=>d.h));$('dl').innerHTML=`<tr><th>Dealer</th><th style="width:38%">On hand</th><th class="n">Engines</th><th class="n">Trans.</th><th class="n">In since Oct 1</th></tr>`+a.slice(0,30).map(d=>`<tr><td><button class="link" data-ask="What do we have from dealer ${esc(d.d)}?">${esc(d.d)}</button></td><td><div style="display:flex;gap:8px;align-items:center"><i style="height:18px;background:var(--teal);width:${d.h/mx*75}%"></i><b>${nf(d.h)}</b></div></td><td class="n">${nf(d.e)}</td><td class="n">${nf(d.t)}</td><td class="n">${nf(d.i)}</td></tr>`).join('')};$('df').oninput=deal;deal();
+const deal=()=>{const f=up($('df').value),a=dealers.filter(d=>d.d.includes(f)).sort((a,b)=>b.h-a.h),mx=Math.max(1,...a.map(d=>d.h));$('dl').innerHTML=`<tr><th>Dealer</th><th style="width:38%">On hand</th><th class="n">Engines</th><th class="n">Trans.</th><th class="n">In since ${fd(START,{month:'short',day:'numeric'})}</th></tr>`+a.slice(0,30).map(d=>`<tr><td><button class="link" data-ask="What do we have from dealer ${esc(d.d)}?">${esc(d.d)}</button></td><td><div style="display:flex;gap:8px;align-items:center"><i style="height:18px;background:var(--teal);width:${d.h/mx*75}%"></i><b>${nf(d.h)}</b></div></td><td class="n">${nf(d.e)}</td><td class="n">${nf(d.t)}</td><td class="n">${nf(d.i)}</td></tr>`).join('')};$('df').oninput=deal;deal();
 $('bt').textContent=`${nf(bays.length)} bays and areas in use`;const bg=b=>/^Z\d/.test(b.b)?'Z bays':/^[A-J]\d+$/.test(b.b)?'Bays A to J':/^\d/.test(b.b)&&b.e/b.n>.5?'Engine bays by chassis':/^\d/.test(b.b)?'Other numbered bays':b.n>=60?'Large floor areas':'Smaller areas';
 const BG=['Large floor areas','Z bays','Engine bays by chassis','Bays A to J','Other numbered bays','Smaller areas'];
 $('bg').innerHTML=BG.map(g=>{const a=bays.filter(b=>bg(b)==g).sort((a,b)=>g.startsWith('Large')||g.startsWith('Small')?b.n-a.n:a.b.localeCompare(b.b,'en',{numeric:true}));return a.length?`<h3>${g}: ${pl(sum(a,b=>b.n))}</h3><div class="tiles">${a.map(b=>{const o=Math.min(1,.12+.88*Math.sqrt(b.n/(g.startsWith('Large')?700:110)));return `<button data-b="${esc(b.b)}" style="background:rgba(13,46,74,${o.toFixed(2)});color:${o>.5?'#fff':'#16212B'}"><b>${esc(b.b=='_STAGE'?'Staging':b.b)}</b>${nf(b.n)}</button>`}).join('')}</div>`:''}).join('');
 const hit=f=>{let n=0,one=null;f=up(f);for(const b of $('bg').querySelectorAll('button')){const h=f&&up(b.dataset.b).includes(f);b.classList.toggle('hit',!!h);if(h){n++;one=one||b}}$('bs').textContent=f?`${n} ${n==1?'match':'matches'}`:'';return one};$('bf').oninput=e=>hit(e.target.value);
 /* ---------- filterable lists ---------- */
-const INV=[['ra','Return Auth',u=>u.ra],['item','Item',u=>u.x.it],['cat','Category',u=>CAT[u.x.t]],['ch','Chassis',u=>u.x.ch],['sn','Serial',u=>u.sn],['bay','Bay',u=>u.bay],['dl','Dealer Code',u=>u.dl],['fc','FCFS',u=>u.fc],['d','Date Received',u=>mdy(u.d)],['mi','Mileage',u=>u.mi],['vd','Vendor',u=>u.vd],['id','Control #',u=>u.id],['rc','INV Receipt',u=>u.rc],['ref','Bill-To Ref',u=>u.ref],['vin','VIN',u=>u.vin],['s2','Serial 2',u=>u.s2],['nt','Receipt Note',u=>u.nt],['pk','Packaging',u=>u.pk],['ds','Description',u=>u.x.ds||u.x.it],['wh','Warehouse',u=>u.wh],['fam','Family',u=>u.x.f]];
+const INV=[['ra','Return Auth',u=>u.ra],['item','Item',u=>u.x.it],['cat','Category',u=>CAT[u.x.t]],['ch','Chassis',u=>u.x.ch],['sn','Serial',u=>u.sn],['bay','Bay',u=>u.bay],['dl','Dealer Code',u=>u.dl],['fc','FCFS',u=>u.fc],['d','Date Received',u=>mdy(u.d)],['mi','Mileage',u=>u.mi],['vd','Vendor',u=>u.vd],['sc','Marked scrap',u=>u.sc],['id','Control #',u=>u.id],['rc','INV Receipt',u=>u.rc],['ref','Bill-To Ref',u=>u.ref],['vin','VIN',u=>u.vin],['s2','Serial 2',u=>u.s2],['nt','Receipt Note',u=>u.nt],['pk','Packaging',u=>u.pk],['ds','Description',u=>u.x.ds||u.x.it],['wh','Warehouse',u=>u.wh],['fam','Family',u=>u.x.f]];
 const KN={I:'In',O:'Shipped',S:'Scrap',G:'Correction'};
 const TX=[['d','Date',t=>mdy(t.d)],['k','In or out',t=>KN[t.k]],['ra','Return Auth',t=>t.ra],['item','Item',t=>t.x.it],['cat','Category',t=>CAT[t.x.t]],['ch','Chassis',t=>t.x.ch],['sn','Serial',t=>t.sn],['dl','Dealer Code',t=>(t.ra.match(/^([0-9A-Z]+)-T\d/)||[])[1]||''],['fc','FCFS',t=>t.fc],['id','Control #',t=>t.id],['ref','Bill-To Ref',t=>t.l.ref],['rc','INV Receipt',t=>t.l.rc],['who','From or to',t=>t.l.who=='Cocoons'||t.l.who=='Crates'?'':t.l.who],['fam','Family',t=>t.x.f]];
 const day=s=>{const m=String(s).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);return !m?'':m[3]?`${m[3].length==2?'20'+m[3]:m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:near(m[1]-1,+m[2])};
@@ -325,7 +333,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
    flat('By day','Date',pivot(m,x=>x.d).sort((x,y)=>x[0]<y[0]?-1:1)),flat('By family','Family',pivot(m,x=>x.f).sort((x,y)=>y[1]+y[2]+y[3]-x[1]-x[2]-x[3])),ldT(L),tab('Every unit',TX,T)]};
  const gaps=()=>{const by=new Map;for(const u of units)if(u.ra)by.set(u.ra,(by.get(u.ra)||0)+1);const A=[];for(const u of units){if(!'ET'.includes(u.x.t))continue;const w=[];if(!u.ra)w.push('No Return Auth');else if(by.get(u.ra)>1)w.push(`Return Auth on ${by.get(u.ra)} units`);if(junk(u.sn)||String(u.sn).length<6)w.push('No good serial');if(!/^[A-HJ-NPR-Z0-9]{17}$/i.test(u.vin)||junk(u.vin))w.push('No good VIN');if(!u.x.ch)w.push('Chassis not listed');if(u.bay=='_STAGE'||u.bay=='Not Assigned')w.push('In staging or no bay');if(w.length)A.push([w.join(', '),u])}return A};
  const REP={full:['Full account workbook','Everything in one file: totals, family, item, bay, dealer, daily movement, loads and every live unit.',()=>{const t=moveTabs(START,TODAY);return['Nissan Full Report',[t[0],famT(),itemsT(),bayT(),dealT(),t[1],t[3],tab('Live inventory',INV,units)]]}],
-  move:['Movement report','What came in, shipped and went to scrap for the dates you pick, by day, family, load and unit.',(a,b)=>[`Nissan Movement ${a} to ${b}`,moveTabs(a,b)],1],scrap:['Scrap report','Only scrap for the dates you pick, by day, family, load and unit.',(a,b)=>[`Nissan Scrap ${a} to ${b}`,moveTabs(a,b,'S')],1],
+  move:['Movement report','What came in, shipped and went to scrap for the dates you pick, by day, family, load and unit.',(a,b)=>[`Nissan Movement ${a} to ${b}`,moveTabs(a,b)],1],scrap:['Scrap report','Scrap for the dates you pick by day, family, load and unit, plus units marked scrap that are still here and the 12-month share by item.',(a,b)=>[`Nissan Scrap ${a} to ${b}`,[...moveTabs(a,b,'S'),tab('Marked and still here',INV,units.filter(u=>u.sc)),...(HIST?[['12 months by item',['Item','Chassis','Category','Received','Scrapped','Still here','Share scrapped'],HIST.items.map(y=>[y[0],y[2],CAT[y[1]],y[3],y[4],y[5],pct(y[4],y[3])])]]:[])]],1],
   dealer:['Dealer returns','Every dealer code with units on hand and units sent back in the last 90 days.',()=>['Nissan Dealer Returns',[dealT()]]],stock:['On hand by family, item and bay','Counts only, for a quick look or a meeting.',()=>['Nissan On Hand',[famT(),itemsT(),bayT()]]],
   ...(STAFF?{gaps:['Units missing information','Logistics Warehouse only. Engines and transmissions with no Return Auth, serial, VIN or bay, or a repeated Return Auth.',()=>{const g=gaps(),t=tab('Units to fix',INV,g.map(x=>x[1])),c=new Map;for(const [w] of g)for(const x of w.split(', ')){const k=/^Return Auth on/.test(x)?'Repeated Return Auth':x;c.set(k,(c.get(k)||0)+1)}t[1].unshift('What to fix');t[2].forEach((q,i)=>q.unshift(g[i][0]));return['Nissan Units to Fix',[['Summary',['What to fix','Units'],[...c].sort((x,y)=>y[1]-x[1])],t]]}]}:{})};
  $('rl').innerHTML=Object.entries(REP).map(([k,[h,p,,d]])=>`<div class="rp"><div><h3>${h}</h3><p>${p}</p>${d?'<small>Uses the dates above</small>':''}</div><button class="btn xl" data-rep="${k}">Excel</button></div>`).join('');
@@ -351,8 +359,11 @@ const born=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
 let temp='';const clock=()=>{$('wx').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+(temp?`, ${temp}`:'')+' in Fort Smith'};clock();setInterval(clock,15000);
 const sky=()=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CFG.weather.lat}&longitude=${CFG.weather.lon}&current=temperature_2m&temperature_unit=fahrenheit&timezone=America%2FChicago`).then(r=>r.json()).then(w=>{temp=Math.round(w.current.temperature_2m)+'\u00b0';clock()}).catch(()=>{});sky();setInterval(sky,18e5);
 const pic=window.startPicture({loads,level:LV,nf,fd,esc,el:$,track:()=>note('ask','Play 90 days')});
-ready={shown:k=>{if(k=='ask')level();if(k=='people'&&ME.role=='admin')people();pic.shown(k=='play')}};
-window.__t={read,see,units,txs,G,R,speech};
+const mon0=iso(new Date(NOW.getFullYear(),NOW.getMonth(),1,12)),monB=iso(new Date(NOW.getFullYear(),NOW.getMonth()-1,1,12));
+const scr=window.startScrap({el:$,esc,nf,fd,fs,mdy,plus,iso,D,sum,group,units,txs,loads,mv,START,TODAY,famOf,hist,MONTH0:mon0,MONTHP:monB});
+const walk=window.startScan({el:$,esc,nf,fd,fy,mdy,up,look,junk,bayN,units,all,bx,lx,START,CAT,hub,note,toast,openModal,closeModal,workbook,needX,TODAY,go});
+ready={shown:k=>{scr.shown(k=='scrap');walk.shown(k=='scan');if(k=='ask')level();if(k=='people'&&ME.role=='admin')people();pic.shown(k=='play')}};
+window.__t={walk,read,see,units,txs,G,R,speech};
 show(location.hash.slice(1))};
 begin();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

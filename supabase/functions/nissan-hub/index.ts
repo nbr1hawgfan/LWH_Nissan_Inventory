@@ -3,13 +3,15 @@
    POST JSON { action, token, ... }
      live    every live unit            (nissan_app_live)   gzip bytes, or plain JSON with { plain: true }
      moves   every unit in or out, 90 days (nissan_app_moves) same
+     scrap   15 months of scrap by month, 12 months by item (nissan_app_scrap)   plain JSON
+     unit    { n: Control # }  what became of one unit, back to Aug 2023 (nissan_app_unit)
      me      { name, role }
-     note    { kind: ask|miss|file|tag, what }  recorded under the person's name (People > Recent activity)
+     note    { kind: ask|miss|file|tag|scan, what }  recorded under the person's name (People > Recent activity)
    verify_jwt = false: it does its own PIN-session check, like customer-app-v3. */
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const C = "NISSAN", ALLOWED = ["https://nissan.logisticswarehouse.net", "https://nbr1hawgfan.github.io"];
-const KINDS: Record<string, string> = { ask: "Asked: ", miss: "Asked, not understood: ", file: "Downloaded ", tag: "Printed " };
+const KINDS: Record<string, string> = { ask: "Asked: ", miss: "Asked, not understood: ", file: "Downloaded ", tag: "Printed ", scan: "Scanned " };
 const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
@@ -51,6 +53,18 @@ Deno.serve(async (req) => {
     if (!s) return reply({ error: "SESSION_EXPIRED" }, 401, origin);
     if (b.action === "live") return await pass("nissan_app_live", !!b.plain, origin);
     if (b.action === "moves") return await pass("nissan_app_moves", !!b.plain, origin);
+    if (b.action === "scrap") {
+      const { data, error } = await db.rpc("nissan_app_scrap");
+      if (error) throw error;
+      return reply(data, 200, origin);
+    }
+    if (b.action === "unit") {
+      const n = String(b.n ?? "").trim();
+      if (!/^\d{5,12}$/.test(n)) return reply({ unit: null }, 200, origin);
+      const { data, error } = await db.rpc("nissan_app_unit", { p_control: Number(n) });
+      if (error) throw error;
+      return reply({ unit: data ?? null }, 200, origin);
+    }
     if (b.action === "me") return reply(s, 200, origin);
     if (b.action === "note") {
       const k = KINDS[String(b.kind)], what = String(b.what ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
