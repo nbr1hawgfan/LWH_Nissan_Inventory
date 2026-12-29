@@ -13,6 +13,7 @@ Question-first inventory app for Nissan engines and transmissions, https://nissa
 | `supabase/functions/nissan-hub` | Live units, 90 days of movement, activity notes. Same PINs and sessions as `customer-app-v3`, Nissan only |
 | `supabase/sql/04_nissan_app_v4.sql` | `nissan_app_live()`, `nissan_app_moves()`: read-only, service role only |
 | `supabase/sql/05_nissan_scrap_and_scan.sql` | `nissan_app_scrap()`, `nissan_app_unit()`: scrap history and one Control # back to Aug 2023, read-only |
+| `supabase/sql/06_nissan_moves_fill_scrap.sql` | Current `nissan_app_moves()`: adds scrap loads BirdsEye's transaction list left out |
 | `classic/` | The 3.1.5 app, still working at `/classic/` with the same PINs |
 
 - Ask is not AI: it matches words it knows and answers from the live data. Questions show in People > Recent activity.
@@ -22,6 +23,7 @@ Question-first inventory app for Nissan engines and transmissions, https://nissa
 - Scan never changes inventory. The list lives on the device; units that don't match are written to People > Recent activity.
 - "Marked scrap" means the vendor or bay name contains SCRAP.
 - Scrap months and the 12-month share come from `nissan_units` (nightly). Months inside the last 90 days use the app's own count.
+- If a scrap load is in `nissan_units` but its freight bill is not in `transaction_history`, the app adds it (from the nightly data). It drops off by itself once BirdsEye sends the load, so nothing counts twice. First case: 1207109, 169 units, Nov 25 2026.
 - Every release: raise `?v=` in `index.html`, and `CACHE` and `V` in `sw.js`, to the same number.
 - To go back to 3.1.5: revert the 4.1.0 commit.
 
