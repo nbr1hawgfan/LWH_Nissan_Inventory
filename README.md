@@ -1,22 +1,27 @@
-# Nissan Inventory (LWH / ArcBest) - customer app v3
+# Nissan Inventory (LWH / ArcBest) 4.1
 
-> **4.0 test version: `next/`** (https://nissan.logisticswarehouse.net/next/). Question-first app ArcBest approved Dec 29 2026.
-> Today's app at the main address is unchanged until the switch.
->
-> | File | What it is |
-> |---|---|
-> | `next/app.js` | Sign-in, loading, Ask, every tab, filters, Excel, 4x6 tags, people |
-> | `next/voice.js` | "Hey Logistics": speak and talk back (browser speech, no cost) |
-> | `next/picture.js` | Play 90 days: every load as a truck |
-> | `next/config.js` | Addresses of the two backends |
-> | `supabase/functions/nissan-hub` | Live units, 90 days of movement, activity notes. Same PINs and sessions as `customer-app-v3`, Nissan only |
-> | `supabase/sql/04_nissan_app_v4.sql` | `nissan_app_live()`, `nissan_app_moves()`: read-only, service role only |
->
-> - Ask is not AI: it matches words it knows and answers from the live data. Questions show in People > Recent activity.
-> - History is the last 90 days. No cycle counts. Wooden crates (SO47S) are engine crates, not transmissions.
-> - The 4x6 tag has a barcode for every line and no bay. Bars are whole dots at 203 dpi.
-> - To go live: move `next/` files to the main folder (fix the `../` paths), add them to `sw.js`, raise its `CACHE`, drop the test strip.
-> - Raise the `?v=` numbers in `next/index.html` with every release.
+Question-first inventory app for Nissan engines and transmissions, https://nissan.logisticswarehouse.net. ArcBest approved it Dec 29 2026.
+
+| File | What it is |
+|---|---|
+| `app.js` | Sign-in, loading, Ask, every tab, filters, Excel, reports, 4x6 tags, people |
+| `voice.js` | "Hey Logistics": speak and talk back (browser speech, no cost) |
+| `picture.js` | Play 90 days: every load as a truck |
+| `config.js` | Addresses of the two backends |
+| `supabase/functions/nissan-hub` | Live units, 90 days of movement, activity notes. Same PINs and sessions as `customer-app-v3`, Nissan only |
+| `supabase/sql/04_nissan_app_v4.sql` | `nissan_app_live()`, `nissan_app_moves()`: read-only, service role only |
+| `classic/` | The 3.1.5 app, still working at `/classic/` with the same PINs |
+
+- Ask is not AI: it matches words it knows and answers from the live data. Questions show in People > Recent activity.
+- History is the last 90 days. No cycle counts. Wooden crates (SO47S) are engine crates, not transmissions.
+- The 4x6 tag has a barcode for every line and no bay. Bars are whole dots at 203 dpi.
+- Reports builds the Excel files in the browser. "Units missing information" shows for LWH and Admin sign-ins only.
+- Every release: raise `?v=` in `index.html`, and `CACHE` and `V` in `sw.js`, to the same number.
+- To go back to 3.1.5: revert the 4.1.0 commit.
+
+Everything below describes 3.1.5 (`classic/`). Its database parts are still in use.
+
+# Nissan Inventory - customer app v3
 
 PIN-protected inventory PWA for Nissan units at Logistics Warehouse (bill-to ArcBest), hosted on GitHub Pages.
 Logistics Warehouse branding in ArcBest colors (Deep Blue `#0D2E4A`, Teal `#3CAF96`, Inter + Oswald), the same look as the

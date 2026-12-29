@@ -2,13 +2,13 @@
    Deep Blue #0D2E4A band, Teal #3CAF96 accent rule, black block, squared 4px corners, Inter + Oswald.
    The variable names stay --red/--red-dark/--red-tint so the shared app code and counts screens need no changes:
    here "--red" IS the ArcBest Deep Blue. */
-@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(assets/fonts/inter-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(assets/fonts/inter-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Oswald";font-weight:500;font-display:swap;src:url(assets/fonts/oswald-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Oswald";font-weight:600;font-display:swap;src:url(assets/fonts/oswald-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url(assets/fonts/oswald-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(../assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(../assets/fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(../assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(../assets/fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-weight:500;font-display:swap;src:url(../assets/fonts/oswald-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-weight:600;font-display:swap;src:url(../assets/fonts/oswald-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url(../assets/fonts/oswald-latin-700-normal.woff2) format("woff2")}
 :root{
   --red:#0D2E4A; --red-dark:#081E31; --red-tint:#E7EEF4;
   --teal:#3CAF96; --teal-dark:#2A8A75; --teal-tint:#E6F5F1;
